@@ -10,6 +10,14 @@ let infectionStarted = false;
 let adIntervalId = null;
 let aggressiveMode = false;
 
+// iPad / BSOD escalation
+let ipadInstallStarted = false;
+let redModeStarted = false;
+let bsodStarted = false;
+let redModeTimeoutId = null;
+let bsodTimeoutId = null;
+let ipadFloodIntervalId = null;
+
 function updateClock() {
   const now = new Date();
   const h = String(now.getHours()).padStart(2, "0");
