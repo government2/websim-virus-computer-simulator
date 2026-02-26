@@ -11,11 +11,8 @@ let adIntervalId = null;
 let aggressiveMode = false;
 
 // iPad / BSOD escalation
-let ipadInstallStarted = false;
 let redModeStarted = false;
 let bsodStarted = false;
-let redModeTimeoutId = null;
-let bsodTimeoutId = null;
 let ipadFloodIntervalId = null;
 
 function updateClock() {
@@ -31,7 +28,9 @@ function bringToFront(winEl, winId) {
   zCounter += 1;
   winEl.style.zIndex = zCounter;
   for (const id in windows) {
-    windows[id].taskButton.classList.toggle("active", id === winId);
+    if (windows[id].taskButton) {
+      windows[id].taskButton.classList.toggle("active", id === winId);
+    }
   }
 }
 
@@ -58,7 +57,7 @@ function closeWindow(winId) {
   const info = windows[winId];
   if (!info) return;
   info.element.remove();
-  info.taskButton.remove();
+  if (info.taskButton) info.taskButton.remove();
   delete windows[winId];
 }
 
@@ -136,14 +135,12 @@ function createBrowserWindow() {
   body.appendChild(content);
 
   let historyStack = [];
-  let currentPage = "home";
 
   function setAddress(url) {
     addr.textContent = url;
   }
 
   function showHome() {
-    currentPage = "home";
     setAddress("https://home");
     content.innerHTML = "";
     const list = document.createElement("div");
@@ -181,7 +178,6 @@ function createBrowserWindow() {
   }
 
   function showGenericPage(url) {
-    currentPage = "generic";
     setAddress("https://" + url + "/");
     content.innerHTML = `
       <h2 style="margin-bottom:6px;">${url}</h2>
@@ -192,7 +188,6 @@ function createBrowserWindow() {
   }
 
   function showMinecraftPage() {
-    currentPage = "minecraft";
     setAddress("https://MinecraftForFree.Com/");
     content.innerHTML = "";
 
@@ -237,6 +232,7 @@ function createBrowserWindow() {
     downloadBar.style.display = "none";
 
     dlButton.addEventListener("click", () => {
+      dlButton.disabled = true;
       downloadBar.style.display = "block";
       downloadBar.innerHTML = "";
       const item = document.createElement("div");
@@ -341,13 +337,132 @@ function createInstallerWindow() {
   });
 }
 
+/* iPad Installer Escalation */
+
+function createIpadInstallerWindow() {
+  const { win, body } = createBaseWindow("Install iPad Onto Computer For Free iPad");
+  const installer = document.createElement("div");
+  installer.className = "installer-body";
+
+  const main = document.createElement("div");
+  main.className = "installer-main";
+
+  const title = document.createElement("div");
+  title.className = "installer-title";
+  title.textContent = "Free iPad Digital Downloader";
+
+  const msg = document.createElement("div");
+  msg.className = "installer-message";
+  msg.innerHTML = `
+    You are about to download an iPad directly into your PC memory.<br/><br/>
+    This process is 100% legal and verified by Apple™ Experts.
+  `;
+
+  const progress = document.createElement("div");
+  progress.className = "progress-text";
+
+  main.appendChild(title);
+  main.appendChild(msg);
+  main.appendChild(progress);
+
+  const actions = document.createElement("div");
+  actions.className = "installer-actions";
+
+  const yesBtn = document.createElement("button");
+  yesBtn.className = "button-primary";
+  yesBtn.textContent = "INSTALL IPAD";
+
+  actions.appendChild(yesBtn);
+  installer.appendChild(main);
+  installer.appendChild(actions);
+  body.appendChild(installer);
+
+  yesBtn.addEventListener("click", () => {
+    yesBtn.disabled = true;
+    progress.textContent = "Synthesizing iPad hardware... 0%";
+    
+    let p = 0;
+    const interval = setInterval(() => {
+      p += 20;
+      progress.textContent = `Synthesizing iPad hardware... ${p}%`;
+      if (p >= 100) {
+        clearInterval(interval);
+        progress.textContent = "Install complete!";
+        setTimeout(() => {
+          startEscalation();
+        }, 20000);
+      }
+    }, 1000);
+  });
+}
+
+function startEscalation() {
+  if (redModeStarted) return;
+  redModeStarted = true;
+  
+  desktop.classList.add("full-red", "desktop-glitch");
+  
+  // Start flooding iPads
+  ipadFloodIntervalId = setInterval(() => {
+    spawnIpadIcon();
+  }, 400);
+
+  // Aggressive ads
+  if (adIntervalId) clearInterval(adIntervalId);
+  adIntervalId = setInterval(() => {
+    createAdWindow(true);
+  }, 1500);
+
+  // 20 more seconds to BSOD
+  setTimeout(() => {
+    showBSOD();
+  }, 20000);
+}
+
+function spawnIpadIcon() {
+  const ipad = document.createElement("div");
+  ipad.className = "ipad-icon";
+  const x = Math.random() * (window.innerWidth - 40);
+  const y = Math.random() * (window.innerHeight - 60);
+  ipad.style.left = `${x}px`;
+  ipad.style.top = `${y}px`;
+  ipad.style.zIndex = 5000 + Math.floor(Math.random() * 1000);
+  ipad.style.transform = `rotate(${Math.random() * 360}deg)`;
+  desktop.appendChild(ipad);
+}
+
+function showBSOD() {
+  if (bsodStarted) return;
+  bsodStarted = true;
+
+  const bsod = document.createElement("div");
+  bsod.className = "bsod-overlay";
+  bsod.innerHTML = `
+    <h1>A problem has been detected and Windows has been shut down to prevent damage to your computer.</h1>
+    <p>ERROR_IPAD_OVERFLOW_FATAL</p>
+    <p>If this is the first time you've seen this stop error screen, restart your computer. If this screen appears again, follow these steps:</p>
+    <p>Check to be sure you have enough disk space for physical iPads. If a driver is identified in the stop message, disable the driver or check with the manufacturer for driver updates. Try changing video adapters.</p>
+    <p>Technical information:</p>
+    <p>*** STOP: 0x000000F4 (0x00000003, 0x86395DA0, 0x86395EF4, 0x805D297C)</p>
+    <div style="margin-top: 40px; text-align: center;">
+      <button id="restart-btn" style="padding: 10px 20px; font-family: 'Courier New'; background: #fff; color: #0000aa; border: none; cursor: pointer; font-weight: bold;">RESTART SYSTEM</button>
+    </div>
+  `;
+  document.body.appendChild(bsod);
+
+  document.getElementById("restart-btn").addEventListener("click", () => {
+    location.reload();
+  });
+}
+
 /* Infection / Ads */
 
 const adMessages = [
   {
-    title: "You Just Won a Free Apple iPad 3!",
-    body: "Congratulations! You have been randomly selected.\nClick now to claim your brand new Apple iPad 3.",
-    button: "CLICK HERE TO CLAIM"
+    title: "YOU JUST WON A FREE APPLE IPAD 3!",
+    body: "Congratulations! YOU JUST WON A FREE APPLE IPAD 3!\nCLICK NOW TO WIN! Only 1 left!",
+    button: "CLICK HERE TO CLAIM",
+    isIpad: true
   },
   {
     title: "CRITICAL VIRUS ALERT",
@@ -374,7 +489,7 @@ function createAdWindow(aggressive = false) {
   const { win, body } = createBaseWindow("Advertisement", "ad-window");
   const rect = desktop.getBoundingClientRect();
   const maxLeft = rect.width - 230;
-  const maxTop = rect.height - 200;
+  const maxTop = rect.height - 180;
   win.style.left = `${randomBetween(10, Math.max(10, maxLeft))}px`;
   win.style.top = `${randomBetween(40, Math.max(40, maxTop))}px`;
 
@@ -394,16 +509,12 @@ function createAdWindow(aggressive = false) {
   cta.className = "ad-cta";
   cta.textContent = ad.button;
 
-  if (ad.title.includes("iPad 3")) {
-    const span = document.createElement("span");
-    span.className = "ad-highlight";
-    span.textContent = " LIMITED WINNER SLOT!";
-    text.appendChild(document.createElement("br"));
-    text.appendChild(span);
-  }
-
   cta.addEventListener("click", () => {
-    triggerAggressiveInfection();
+    if (ad.isIpad) {
+      createIpadInstallerWindow();
+    } else {
+      triggerAggressiveInfection();
+    }
   });
 
   body.appendChild(title);
@@ -428,7 +539,6 @@ function scheduleInitialInfection() {
 
 function triggerAggressiveInfection() {
   if (aggressiveMode) {
-    // spawn more popups quickly
     for (let i = 0; i < 2; i++) createAdWindow(true);
     return;
   }
@@ -447,5 +557,5 @@ function triggerAggressiveInfection() {
   }, 3500);
 }
 
-// auto-open browser on load to start the experience immediately
+// auto-open browser on load
 createBrowserWindow();
